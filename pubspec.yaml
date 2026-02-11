@@ -46,7 +46,7 @@ dependencies:
   image_cropper: 8.0.2
   gbk_codec: ^0.4.0
   app_links: ^6.4.1
-  record: ^5.1.2
+  record: 5.0.5
   yaml: ^3.1.2
   qr_flutter: ^4.1.0
   gal: ^2.3.0
@@ -89,8 +89,8 @@ dev_dependencies:
 dependency_overrides:
   # Fix record_linux compatibility issue (we target iOS/Android only)
   record_platform_interface: 1.2.0
-  # Fix image_cropper compatibility with Flutter 3.27.3
-  image_cropper_platform_interface: 7.1.0
+  record_android: 1.1.0
+  record: 5.0.5
 
 flutter_launcher_icons:
   android: true

@@ -67,7 +67,7 @@ class TransactionsSyncManager implements SyncService {
 
     _syncManager = fcs.CloudSyncManager<int>(
       provider: _provider!,
-      serializer: _TransactionSerializer(db),
+      serializer: _TransactionSerializer(db, repo),
       logger: fcs.CloudSyncLogger(onLog: (level, message) {
         switch (level) {
           case fcs.LogLevel.debug:
@@ -119,7 +119,7 @@ class TransactionsSyncManager implements SyncService {
       String? localFp;
       int? localCount;
       try {
-        final jsonStr = await exportTransactionsJson(db, ledgerId);
+        final jsonStr = await exportTransactionsJson(db, repo, ledgerId);
         final map = jsonDecode(jsonStr) as Map<String, dynamic>;
         localFp = _contentFingerprintFromMap(map);
         localCount = (map['count'] as num?)?.toInt();
@@ -243,7 +243,7 @@ class TransactionsSyncManager implements SyncService {
 
     try {
       // 计算本地指纹
-      final jsonStr = await exportTransactionsJson(db, ledgerId);
+      final jsonStr = await exportTransactionsJson(db, repo, ledgerId);
       final localMap = jsonDecode(jsonStr) as Map<String, dynamic>;
       final localFp = _contentFingerprintFromMap(localMap);
       final localCount = (localMap['count'] as num).toInt();
@@ -870,12 +870,13 @@ class TransactionsSyncManager implements SyncService {
 /// 账本交易数据序列化器
 class _TransactionSerializer implements fcs.DataSerializer<int> {
   final BeeDatabase db;
+  final BaseRepository repo;
 
-  _TransactionSerializer(this.db);
+  _TransactionSerializer(this.db, this.repo);
 
   @override
   Future<String> serialize(int ledgerId) async {
-    return await exportTransactionsJson(db, ledgerId);
+    return await exportTransactionsJson(db, repo, ledgerId);
   }
 
   @override

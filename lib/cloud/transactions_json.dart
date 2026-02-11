@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import '../data/db.dart';
+import '../data/models/transactions.dart';
 import '../data/repositories/base_repository.dart';
 import '../services/data_import_service.dart';
 import '../services/system/logger_service.dart';
@@ -41,7 +43,7 @@ String _sanitizeString(String? input) {
 /// - categories: 分类列表（name, kind, level, icon, parentName）
 /// - tags: 标签列表（name, color）
 /// - items: 交易明细（type, amount, categoryName, categoryKind, happenedAt, note, tags）
-Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
+Future<String> exportTransactionsJson(BeeDatabase db, BaseRepository repo, int ledgerId) async {
   logger.debug('TransactionsJson', '开始导出账本 $ledgerId');
 
   final txs = await (db.select(db.transactions)
@@ -134,7 +136,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
           })
       .toList();
 
-  final items = txs.map((t) {
+  final items = await Future.wait(txs.map((t) {
     // 安全获取分类信息（分类可能已被删除）
     final catInfo = t.categoryId != null ? cats[t.categoryId] : null;
 
@@ -152,6 +154,7 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       'categoryKind': catInfo?['kind'],
       'happenedAt': t.happenedAt.toUtc().toIso8601String(),
       'note': _sanitizeString(t.note),
+      "txUid": "",
     };
 
     // 添加账户信息
@@ -176,8 +179,17 @@ Future<String> exportTransactionsJson(BeeDatabase db, int ledgerId) async {
       item['tags'] = txTags.map((tag) => _sanitizeString(tag.name)).join(',');
     }
 
-    return item;
-  }).toList();
+    final txModel = TransactionModel(db: db, repo: repo, transaction: t);
+    return Future.wait([
+      txModel.txUid
+    ])
+      .then((vals) {
+        final txUid = vals[0];
+
+        item["txUid"] = txUid;
+        return item;
+      });
+  }).toList());
 
   // v1.20.0: 导出附件元数据
   final attachmentsMap = <int, List<Map<String, dynamic>>>{}; // transactionId -> attachments

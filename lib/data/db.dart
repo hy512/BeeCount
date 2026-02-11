@@ -51,6 +51,7 @@ class Categories extends Table {
   TextColumn get communityIconId => text().nullable()(); // 社区图标ID（预留）
 }
 
+// 唯一性: happenedAt->date + amount + type + ledgerId + createAt + Accounts.name
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get ledgerId => integer()();
@@ -62,6 +63,8 @@ class Transactions extends Table {
   DateTimeColumn get happenedAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get note => text().nullable()();
   IntColumn get recurringId => integer().nullable()(); // 关联到重复交易模板
+  DateTimeColumn get createAt => dateTime().nullable().withDefault(currentDateAndTime)();
+  TextColumn get txUid => text().nullable()();
 }
 
 class RecurringTransactions extends Table {
@@ -195,7 +198,7 @@ class BeeDatabase extends _$BeeDatabase {
   BeeDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 14; // v14: 迁移转账记录到虚拟转账分类
+  int get schemaVersion => 15; // v14: 迁移转账记录到虚拟转账分类
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -466,6 +469,15 @@ class BeeDatabase extends _$BeeDatabase {
             await SeedService.migrateTransferTransactions(this);
             logger.info('DB', 'v14 迁移完成: 转账记录已关联到虚拟转账分类');
             print('[DB Migration] v14 迁移完成');
+          }
+          if (from < 15) {
+            await customStatement(
+                'ALTER TABLE transactions ADD COLUMN txUid VARCHAR(24);');
+            await customStatement(
+                'ALTER TABLE transactions ADD COLUMN createAt DATETIME;');
+            // await customStatement(
+                // 'CREATE INDEX IF NOT EXISTS idx_attachments_transaction ON transaction_attachments(transaction_id)');
+            logger.info('DB', 'v15: txUid createAt 字段已添加');
           }
         },
       );
