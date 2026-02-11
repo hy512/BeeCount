@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/db.dart';
+import '../../data/models/transactions.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../providers/budget_providers.dart';
-import '../../data/db.dart';
-import '../../widgets/ui/ui.dart';
+import '../../services/attachment_service.dart';
+import '../../services/billing/post_processor.dart';
+import '../../styles/tokens.dart';
 import '../../widgets/biz/amount_editor_sheet.dart';
 import '../../widgets/category/category_selector.dart';
 import '../../widgets/transaction/transfer_form.dart';
-import '../../styles/tokens.dart';
-import '../../services/billing/post_processor.dart';
-import '../../services/attachment_service.dart';
+import '../../widgets/ui/ui.dart';
 
 /// 交易编辑器页面
 /// 支持创建/编辑收入、支出和转账记录
@@ -228,6 +229,7 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage>
         editingTransactionId: widget.editingTransactionId,
         onSubmit: (res) async {
           final repo = ref.read(repositoryProvider);
+          final db = ref.read(databaseProvider);
           final attachmentService = ref.read(attachmentServiceProvider);
           int transactionId;
           if (widget.editingTransactionId != null) {
@@ -243,7 +245,8 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage>
             );
             transactionId = widget.editingTransactionId!;
           } else {
-            transactionId = await repo.addTransaction(
+            final txModel = TransactionModel(db: db, repo: repo, transaction: Transaction(
+              id: TransactionModel.ID_NULL,
               ledgerId: ledgerId,
               type: kind,
               amount: res.amount,
@@ -251,7 +254,9 @@ class _TransactionEditorPageState extends ConsumerState<TransactionEditorPage>
               happenedAt: res.date,
               note: res.note,
               accountId: res.accountId,
-            );
+            ));
+            Transaction tx = await txModel.save();
+            transactionId = tx.id;
           }
           // 保存待上传的附件
           if (res.pendingAttachments.isNotEmpty) {

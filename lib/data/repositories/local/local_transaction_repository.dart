@@ -184,6 +184,7 @@ class LocalTransactionRepository implements TransactionRepository {
           toAccountId: d.Value(toAccountId),
           happenedAt: d.Value(happenedAt),
           note: d.Value(note),
+          createAt: d.Value(DateTime.now()),
         ));
   }
 

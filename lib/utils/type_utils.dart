@@ -26,3 +26,8 @@ DateTime dateMinZeroDateTime() {
 bool stringIsBlank(String str) {
   return str.trim().isEmpty;
 }
+
+// 空值对象
+final BLANK_STRING = "";
+final BLANK_INT = 0;
+final BLANK_DOUBLE = 0.0;
